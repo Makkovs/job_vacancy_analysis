@@ -63,10 +63,10 @@ const Filters = () => {
         <div className={styles.filters_input}>
           <span className={styles.filter_input_title}>Education</span>
           <select className={styles.filters_select} name="" id="">
-            <option value="">None</option>
-            <option value="">Bachelor</option>
-            <option value="">Master</option>
-            <option value="">Doctorate</option>
+            <option value={0}>None</option>
+            <option value={1}>Bachelor</option>
+            <option value={2}>Master</option>
+            <option value={3}>Doctorate</option>
           </select>
         </div>
       </div>
