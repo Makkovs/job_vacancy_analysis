@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import SearchIcon from '@mui/icons-material/Search';
 
 import { fetchSkills } from '../../../http/skills';
-import type { SkillType } from '../../../types/jobs';
+import type { JobsFilterParams, SkillType } from '../../../types/jobs';
 
 import Input from '../../components/Input/Input';
 import Loading from '../../components/Loading/Loading';
@@ -10,18 +10,22 @@ import SearchSelect from '../../components/SearchSelect/SearchSelect';
 
 import styles from "./filters.module.css";
 
-const Filters = () => {
+interface FiltersProps {
+  onFiltersChange: (filters: JobsFilterParams) => void;
+}
+
+const Filters = ({ onFiltersChange }: FiltersProps) => {
 
   const [skills, setSkills] = useState<SkillType[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<SkillType[]>([]);
 
   const addSelectedSkills = (skill: SkillType) => {
-    setSelectedSkills([...selectedSkills, skill])
+    setSelectedSkills(prev => [...prev, skill])
   }
 
   const deleteSelectedSkill = (skill: SkillType) => {
     const index = selectedSkills.indexOf(skill);
-    if (index != -1){
+    if (index != -1) {
       setSelectedSkills(selectedSkills.toSpliced(index, 1))
     }
   }
@@ -31,6 +35,10 @@ const Filters = () => {
       setSkills(data);
     });
   }, [])
+
+  useEffect(() => {
+    onFiltersChange({skill_ids: selectedSkills.map((s: SkillType) => s.id), page: 1})
+  }, [selectedSkills])
 
   return (
     <div className={styles.filters}>
@@ -82,9 +90,9 @@ const Filters = () => {
               skills={skills.filter((skill) => !selectedSkills.includes(skill))}
               addSelectedSkills={addSelectedSkills}
             />
-          </>  
+          </>
           : <Loading />
-      }
+        }
       </div>
       <div className={styles.selected_skills}>
         {selectedSkills.map((skill: SkillType) =>

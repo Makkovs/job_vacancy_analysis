@@ -1,3 +1,4 @@
+from math import ceil
 from fastapi import Depends
 from typing import Annotated
 from sqlalchemy import select, func, and_, desc
@@ -10,9 +11,7 @@ from repositories import BaseRepository
 class JobRepository(BaseRepository):
 
     async def get_jobs(self, filters: JobFilters):
-        query = select(Job).options(
-            selectinload(Job.job_skills).joinedload(JobSkill.skill)
-        )
+        query = select(Job)
         if filters.skill_ids is not None:
             query = (
                 query
@@ -37,10 +36,24 @@ class JobRepository(BaseRepository):
         if filters.experience is not None:
             query = query.where(Job.experience <= filters.experience)
 
-        offset = (filters.page - 1) * filters.page_size
-        query = query.offset(offset).limit(filters.page_size)
+        count_query = select(func.count()).select_from(
+            query.order_by(None).subquery()
+        )
+        total = await self.db.scalar(count_query)
+        page_max = ceil(total / filters.page_size)
 
-        return (await self.db.scalars(query)).all()
+        offset = (filters.page - 1) * filters.page_size
+
+        jobs_query = (
+            query
+            .options(selectinload(Job.job_skills).joinedload(JobSkill.skill))
+            .offset(offset)
+            .limit(filters.page_size)
+        )
+
+        jobs = (await self.db.scalars(jobs_query)).all()
+        
+        return { "jobs" : jobs, "page_max" : page_max }
 
     async def get_job_by_id(self, job_id: int): 
         query = (

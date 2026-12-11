@@ -34,6 +34,12 @@ class JobGetSchema(JobSchema):
     skills: list[SkillSchema] = []
     model_config = ConfigDict(from_attributes=True)
 
+class JobPaginatedSchema (BaseModel):
+    jobs: list[JobGetSchema] = []
+    page_max: PositiveInt
+    
+    model_config = ConfigDict(from_attributes=True)
+
 class JobStatsSchema(BaseModel):
     total_jobs: int
     salary_min: int

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { fetchJobs } from "../../http/jobs";
-import type { JobType } from "../../types/jobs";
+import type { JobsFilterParams, JobType } from "../../types/jobs";
 
 import Job from "./Job/Job";
 import Filters from "./Filters/Filters";
@@ -12,53 +12,70 @@ import styles from "./jobs.module.css";
 
 const Jobs = () => {
 
+  const [pageMax, setPageMax] = useState<number>(1);
   const [jobs, setJobs] = useState<JobType[]>([]);
   const [selectedJob, setSelectedJob] = useState<JobType>();
   const [loading, setLoading] = useState<boolean>(true);
-  const [page, setPage] = useState<number>(1);
   const [pageInput, setPageInput] = useState<string>("");
 
-  function refreshJobs() {
+  const [jobsFilters, setJobsFilters] = useState<JobsFilterParams>({ page: 1, page_size: 10 })
+
+  const setPage = (page: number) => {
+    if (!jobsFilters.page) return;
+    setJobsFilters(prev => ({ ...prev, page: Math.max(1, page) }))
+  }
+
+  function refreshJobs(filters: JobsFilterParams) {
     setLoading(true);
-    fetchJobs({ page: page, page_size: 10 }).then((data) => {
-      if (data) {
-        setJobs(data);
-        setSelectedJob(data[0]);
+    fetchJobs(filters).then((data) => {
+      if (data.jobs) {
+        setJobs(data.jobs);
+        if (!selectedJob) {
+          setSelectedJob(data.jobs[0]);
+        }
+      }
+      if (data.page_max) {
+        setPageMax(data.page_max)
       }
       setLoading(false);
     });
   }
 
   function getPages() {
-    const startsFrom = Math.max(1, page - 2);
-    return Array.from({ length: 4 }, (_, i) => i + startsFrom);
+    const startsFrom = Math.max(1, jobsFilters.page - 2);
+    const startArray = Array.from({ length: 4 }, (_, i) => i + startsFrom);
+    return startArray.filter((n: number) => n <= pageMax)
   }
 
-  function changePageInput (value: string) {
+  function changePageInput(value: string) {
     if (/^\d{0,3}$/.test(value)) {
-        setPageInput(value);
+      setPageInput(value);
     }
   }
 
-  function changePage (e: React.KeyboardEvent) {
-    if (e.key === "Enter"){
+  function changePage(e: React.KeyboardEvent) {
+    if (e.key === "Enter") {
       const pageFromInput = Number(pageInput);
-      if (!pageInput || pageFromInput < 1) return;
+      if (!pageInput || pageFromInput < 1 || pageFromInput > pageMax) return;
       setPageInput("");
 
-      if (page === pageFromInput) return;
+      if (jobsFilters.page === pageFromInput) return;
       setPage(pageFromInput);
     }
   }
 
+  function onFiltersChange(filters: JobsFilterParams) {
+    setJobsFilters(prev => ({ ...prev, ...filters }))
+  }
+
   useEffect(() => {
-    refreshJobs()
-  }, [page]);
+    refreshJobs(jobsFilters);
+  }, [jobsFilters]);
 
   return (
     <div className={styles.wrapper}>
       <Job job={selectedJob} />
-      <Filters />
+      <Filters onFiltersChange={onFiltersChange} />
       {loading && <Loading />}
       <JobsList
         jobs={jobs}
@@ -66,15 +83,17 @@ const Jobs = () => {
         setSelectedJob={setSelectedJob}
       />
       <div className={styles.pagination}>
-        <div
-          className={styles.page_button}
-          onClick={() => setPage(Math.max(1, page - 1))}
-        >
-          {"<"}
-        </div>
+        {jobsFilters.page > 1 &&
+          <div
+            className={styles.page_button}
+            onClick={() => setPage(jobsFilters.page - 1)}
+          >
+            {"<"}
+          </div>
+        }
         {getPages().map((n: number) =>
-          <div 
-            className={n === page 
+          <div
+            className={n === jobsFilters.page
               ? `${styles.page_button} ${styles.page_button_selected}`
               : styles.page_button
             }
@@ -87,23 +106,25 @@ const Jobs = () => {
         <div
           className={styles.page_button}
         >
-        <input 
-          className={styles.page_input}
-          type="text"
-          inputMode="numeric"
-          maxLength={3}
-          value={pageInput}
-          onChange={(e) => changePageInput(e.target.value)}
-          onKeyDown={(e) => changePage(e)}
-          placeholder="..."
-        />
+          <input
+            className={styles.page_input}
+            type="text"
+            inputMode="numeric"
+            maxLength={3}
+            value={pageInput}
+            onChange={(e) => changePageInput(e.target.value)}
+            onKeyDown={(e) => changePage(e)}
+            placeholder="..."
+          />
         </div>
-        <div
-          className={styles.page_button}
-          onClick={() => setPage(page + 1)}
-        >
-          {">"}
-        </div>
+        {jobsFilters.page < pageMax &&
+          <div
+            className={styles.page_button}
+            onClick={() => setPage(jobsFilters.page + 1)}
+          >
+            {">"}
+          </div>
+        }
       </div>
     </div>
   );

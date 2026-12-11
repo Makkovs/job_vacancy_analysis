@@ -1,12 +1,12 @@
 from typing import Annotated, List
 from fastapi import APIRouter, Query
 
-from schemas import JobFilters, JobGetSchema, JobStatsSchema
+from schemas import JobFilters, JobGetSchema, JobStatsSchema, JobPaginatedSchema
 from services import JobServiceDependency
 
 job_router = APIRouter(prefix="/job", tags=["job"])
 
-@job_router.get("/", response_model=List[JobGetSchema])
+@job_router.get("/", response_model=JobPaginatedSchema)
 async def get_jobs(
     filters: Annotated[JobFilters, Query()],
     service: JobServiceDependency
