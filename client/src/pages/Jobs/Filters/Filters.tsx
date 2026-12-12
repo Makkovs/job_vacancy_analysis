@@ -81,17 +81,12 @@ const Filters = ({ onFiltersChange }: FiltersProps) => {
       <div className={styles.filter_options}>
         <Input isSearch={true} placeholder='Search...' />
         {skills.length > 0 ?
-          <>
-            <SearchSelect
-              skills={skills.filter((skill) => !selectedSkills.includes(skill))}
-              addSelectedSkills={addSelectedSkills}
-            />
-            <SearchSelect
-              skills={skills.filter((skill) => !selectedSkills.includes(skill))}
-              addSelectedSkills={addSelectedSkills}
-            />
-          </>
-          : <Loading />
+          <SearchSelect
+            skills={skills.filter((skill) => !selectedSkills.includes(skill))}
+            addSelectedSkills={addSelectedSkills}
+          />
+          : 
+          <Loading />
         }
       </div>
       <div className={styles.selected_skills}>

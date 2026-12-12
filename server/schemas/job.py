@@ -36,7 +36,7 @@ class JobGetSchema(JobSchema):
 
 class JobPaginatedSchema (BaseModel):
     jobs: list[JobGetSchema] = []
-    page_max: PositiveInt
+    page_max: int
     
     model_config = ConfigDict(from_attributes=True)
 

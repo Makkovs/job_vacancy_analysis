@@ -68,3 +68,8 @@
 .skill:hover {
   border: 1px solid #414796;
 }
+
+.jobs_not_found {
+  color: #94A3B8;
+  margin-top: 20px;
+}
